@@ -1,3 +1,4 @@
+import type { ChowdeckRuntimeClient } from '../../client.js';
 import type {
   GetMerchantProfileResponse,
   GetMerchantVirtualAccountResponse,
@@ -8,6 +9,7 @@ import type {
   UpdateMerchantPayload,
   UpdateMerchantResponse,
 } from '../../types/index.js';
+import { toPathSegment } from '../../utils/path.js';
 import { BaseResource } from '../base.js';
 import { MerchantDiscountsResource } from './discounts.js';
 import { MerchantMenusResource } from './menus.js';
@@ -18,7 +20,7 @@ export class MerchantResource extends BaseResource {
   public readonly menus: MerchantMenusResource;
   public readonly discounts: MerchantDiscountsResource;
 
-  constructor(client: { apiKey: string; baseUrl: string }) {
+  constructor(client: ChowdeckRuntimeClient) {
     super(client);
     this.orders = new MerchantOrdersResource(client);
     this.menus = new MerchantMenusResource(client);
@@ -32,9 +34,8 @@ export class MerchantResource extends BaseResource {
   async getProfile(
     merchantReference: string,
   ): Promise<GetMerchantProfileResponse> {
-    return this.httpGet<GetMerchantProfileResponse>(
-      `/merchant/${merchantReference}`,
-    );
+    const merchantRef = toPathSegment(merchantReference, 'merchantReference');
+    return this.httpGet<GetMerchantProfileResponse>(`/merchant/${merchantRef}`);
   }
 
   /**
@@ -45,8 +46,9 @@ export class MerchantResource extends BaseResource {
     merchantReference: string,
     payload: UpdateMerchantPayload,
   ): Promise<UpdateMerchantResponse> {
+    const merchantRef = toPathSegment(merchantReference, 'merchantReference');
     return this.httpPut<UpdateMerchantResponse>(
-      `/merchant/${merchantReference}`,
+      `/merchant/${merchantRef}`,
       payload,
     );
   }
@@ -59,10 +61,11 @@ export class MerchantResource extends BaseResource {
     merchantReference: string,
     query?: GetVendorReviewsQueryParams,
   ): Promise<GetVendorReviewsResponse> {
+    const merchantRef = toPathSegment(merchantReference, 'merchantReference');
     return this.httpGet<GetVendorReviewsResponse>(
-      `/merchant/${merchantReference}/reviews`,
+      `/merchant/${merchantRef}/reviews`,
       {
-        query: query as Record<string, any>,
+        query: query as Record<string, string | number | boolean | undefined>,
       },
     );
   }
@@ -74,8 +77,9 @@ export class MerchantResource extends BaseResource {
   async getVirtualAccount(
     merchantReference: string,
   ): Promise<GetMerchantVirtualAccountResponse> {
+    const merchantRef = toPathSegment(merchantReference, 'merchantReference');
     return this.httpGet<GetMerchantVirtualAccountResponse>(
-      `/merchant/${merchantReference}/wallet/virtual-account`,
+      `/merchant/${merchantRef}/wallet/virtual-account`,
     );
   }
 
@@ -86,8 +90,9 @@ export class MerchantResource extends BaseResource {
   async getWalletBalance(
     merchantReference: string,
   ): Promise<GetMerchantWalletBalanceResponse> {
+    const merchantRef = toPathSegment(merchantReference, 'merchantReference');
     return this.httpGet<GetMerchantWalletBalanceResponse>(
-      `/merchant/${merchantReference}/wallet/balance`,
+      `/merchant/${merchantRef}/wallet/balance`,
     );
   }
 
@@ -98,8 +103,9 @@ export class MerchantResource extends BaseResource {
   async getWalletHistory(
     merchantReference: string,
   ): Promise<GetMerchantWalletHistoryResponse> {
+    const merchantRef = toPathSegment(merchantReference, 'merchantReference');
     return this.httpGet<GetMerchantWalletHistoryResponse>(
-      `/merchant/${merchantReference}/wallet/history`,
+      `/merchant/${merchantRef}/wallet/history`,
     );
   }
 }

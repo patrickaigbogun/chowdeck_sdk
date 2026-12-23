@@ -31,7 +31,6 @@ describe('Chowdeck Client & Base Resource HTTP Layer', () => {
     it('should throw an error if apiKey is not provided', () => {
       // @ts-expect-error
       expect(() => new Chowdeck({})).toThrow('Chowdeck API key is required');
-      // @ts-expect-error
       expect(() => chowdeck({ apiKey: '' })).toThrow('Chowdeck API key is required');
     });
 

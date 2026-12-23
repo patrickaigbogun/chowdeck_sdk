@@ -7,6 +7,7 @@ import type {
   GetDeliveryFeeResponse,
   GetRelayDeliveryResponse,
 } from '../../types/index.js';
+import { toPathSegment } from '../../utils/path.js';
 import type { RequestOptions } from '../base.js';
 import { BaseResource } from '../base.js';
 
@@ -62,9 +63,10 @@ export class Deliveries extends BaseResource {
     reference: string,
     options?: RequestOptions,
   ): Promise<T> {
+    const deliveryRef = toPathSegment(reference, 'reference');
     return this.request<T>(
       'GET',
-      `/relay/delivery/${encodeURIComponent(reference)}`,
+      `/relay/delivery/${deliveryRef}`,
       undefined,
       options,
     );
@@ -83,8 +85,9 @@ export class Deliveries extends BaseResource {
     payload: CancelRelayDeliveryPayload,
     options?: RequestOptions,
   ): Promise<CancelRelayDeliveryResponse> {
+    const deliveryRef = toPathSegment(reference, 'reference');
     return this.httpPost<CancelRelayDeliveryResponse>(
-      `/relay/delivery/${encodeURIComponent(reference)}/cancel`,
+      `/relay/delivery/${deliveryRef}/cancel`,
       payload,
       options,
     );

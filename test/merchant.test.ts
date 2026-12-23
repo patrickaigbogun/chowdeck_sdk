@@ -70,7 +70,7 @@ describe('Merchant API Resource Group', () => {
       expect(res.data).toEqual([]);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [urlArg, optionsArg] = fetchMock.mock.calls[0];
-      const parsedUrl = new URL(urlArg);
+      const parsedUrl = new URL(urlArg as string);
       expect(parsedUrl.pathname).toBe(`/merchant/${merchantRef}/reviews`);
       expect(parsedUrl.searchParams.get('page')).toBe('2');
       expect(parsedUrl.searchParams.get('per_page')).toBe('15');
@@ -147,7 +147,7 @@ describe('Merchant API Resource Group', () => {
       expect(res.data).toEqual([]);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [urlArg, optionsArg] = fetchMock.mock.calls[0];
-      const parsedUrl = new URL(urlArg);
+      const parsedUrl = new URL(urlArg as string);
       expect(parsedUrl.pathname).toBe(`/merchant/${merchantRef}/orders`);
       expect(parsedUrl.searchParams.get('page')).toBe('1');
       expect(parsedUrl.searchParams.get('per_page')).toBe('10');
@@ -411,6 +411,12 @@ describe('Merchant API Resource Group', () => {
       expect(optionsArg?.method).toBe('PUT');
       expect(optionsArg?.body).toBe(JSON.stringify(payload));
     });
+  });
+
+  it('rejects path separators and dot segments in identifiers', async () => {
+    await expect(client.merchant.orders.accept(merchantRef, '..')).rejects.toThrow();
+    await expect(client.merchant.orders.accept(merchantRef, 'order/reject#')).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   describe('Merchant Discounts Sub-Client', () => {

@@ -22,6 +22,11 @@ describe('Currency Helpers', () => {
       expect(nairaToKobo(0.29)).toBe(29);
     });
 
+    it('should reject non-finite and unsafe amounts', () => {
+      expect(() => nairaToKobo(Infinity)).toThrow(TypeError);
+      expect(() => nairaToKobo(Number.MAX_SAFE_INTEGER)).toThrow(RangeError);
+    });
+
     it('should throw TypeError when input is not a number or is NaN', () => {
       expect(() => nairaToKobo(NaN)).toThrow(TypeError);
       // @ts-expect-error - testing invalid type runtime check
@@ -39,6 +44,11 @@ describe('Currency Helpers', () => {
       expect(koboToNaira(15050)).toBe(150.5);
       expect(koboToNaira(1025)).toBe(10.25);
       expect(koboToNaira(0)).toBe(0);
+    });
+
+    it('should reject non-finite and unsafe amounts', () => {
+      expect(() => koboToNaira(Infinity)).toThrow(TypeError);
+      expect(() => koboToNaira(Number.MAX_SAFE_INTEGER + 1)).toThrow(RangeError);
     });
 
     it('should throw TypeError when input is not a number or is NaN', () => {

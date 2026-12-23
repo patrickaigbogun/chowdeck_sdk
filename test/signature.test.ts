@@ -65,6 +65,16 @@ describe('Signature Verification', () => {
     expect(isValid).toBe(false);
   });
 
+  it('should reject valid hex followed by trailing non-hex characters', () => {
+    expect(verifySignature(payload, `${validHash}zz`, secret)).toBe(false);
+  });
+
+  it('should hash raw Buffer bytes without UTF-8 normalization', () => {
+    const rawBody = Buffer.from([0xff, 0x00, 0x01]);
+    const rawSignature = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    expect(verifySignature(rawBody, rawSignature, secret)).toBe(true);
+  });
+
   it('should return false if signature is of incorrect length', () => {
     const shortSignature = 'abc';
     const isValid = verifySignature(payload, shortSignature, secret);
