@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
@@ -28,11 +30,15 @@ jobs:
           VERSION=$(bun -p "require('./package.json').version")
           echo "Checking if PR exists or creating new one for release branch release/v$VERSION..."
           
-          # Create PR using the GitHub CLI (gh)
+          if gh pr list --base master --head "release/v$VERSION" --state open --json number --jq 'length' | grep -q '^1$'; then
+            echo "An open release PR already exists; nothing to do."
+            exit 0
+          fi
+
           gh pr create \
             --title "chore(release): v$VERSION" \
             --body "Automated release Pull Request for version v$VERSION. Merging this PR will tag the commit and publish the package to NPM." \
             --base master \
-            --head release/v$VERSION || echo "::warning::PR already exists or workflow permissions need to be enabled."
+            --head "release/v$VERSION"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -7,7 +7,7 @@ on:
     branches: [main, master]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   verify:
@@ -17,7 +17,8 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref }} # Checkout the branch of the PR or push
+          persist-credentials: false
+          fetch-depth: 1
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
@@ -33,29 +34,14 @@ jobs:
       - name: Run Type Checking
         run: bun x tsc --noEmit
 
+      - name: Type-check tests
+        run: bun run typecheck:test
+
       - name: Run Test Suite
         run: bun run test
 
       - name: Verify SDK Build
         run: bun run build
-
-      - name: Run Dokugen Documentation Update (PR only)
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          VERSION=$(bun -p "require('./package.json').version")
-          echo "Checking version: $VERSION"
-          if [[ "$VERSION" == *.0.0 ]]; then
-            echo "Major version release ($VERSION) detected. Dokugen failure will fail the build."
-            bun x dokugen update && bun x dokugen changelog
-          else
-            echo "Non-major version release ($VERSION) detected. Dokugen failure will log a warning."
-            bun x dokugen update && bun x dokugen changelog || echo "::warning::Dokugen failed, but continuing build gracefully."
-          fi
-        env:
-          DOKUGEN_API_KEY: ${{ secrets.DOKUGEN_API_KEY }}
-
-
 
       - name: Verify Docs Site Build
         run: |

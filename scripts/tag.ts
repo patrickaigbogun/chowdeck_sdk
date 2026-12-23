@@ -1,4 +1,4 @@
-import { execSync } from "child_process";
+import { execFileSync, execSync } from "child_process";
 import { createInterface } from "readline";
 import fs from "fs";
 import path from "path";
@@ -46,9 +46,12 @@ async function main() {
       rl.close();
     }
 
-    // Re-verify current branch is master (or main) before releasing
-    const currentBranch = execSync("git branch --show-current", { encoding: "utf8" }).trim();
-    
+    // Release preparation is intentionally limited to the protected source branch.
+    const currentBranch = execFileSync("git", ["branch", "--show-current"], { encoding: "utf8" }).trim();
+    if (currentBranch !== "master" && currentBranch !== "main") {
+      throw new Error(`Release preparation must start from master or main, not "${currentBranch || "detached HEAD"}".`);
+    }
+
     // 3. Read package.json and bump version programmatically
     const pkgPath = path.resolve(process.cwd(), "package.json");
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
@@ -81,39 +84,37 @@ async function main() {
     console.log("🔒 Syncing bun.lock lockfile...");
     execSync("bun install", { stdio: "inherit" });
 
-    // Generate documentation locally using Dokugen
-    console.log("📝 Generating documentation and changelogs with Dokugen...");
-    try {
-      execSync("bun x dokugen update && bun x dokugen changelog", { stdio: "inherit" });
-    } catch (e) {
-      console.warn("⚠️ Warning: Dokugen failed locally, proceeding anyway...");
-    }
-
     const releaseBranch = `release/${nextVersion}`;
 
     console.log(`\n🌿 Preparing release branch: ${releaseBranch}...`);
-    // Delete branch locally if it exists from a previous run
+    if (execFileSync("git", ["branch", "--list", releaseBranch], { encoding: "utf8" }).trim()) {
+      throw new Error(`Release branch ${releaseBranch} already exists locally; refusing to overwrite it.`);
+    }
     try {
-      execSync(`git branch -D ${releaseBranch}`, { stdio: "ignore" });
-    } catch (e) {}
+      execFileSync("git", ["ls-remote", "--exit-code", "--heads", "origin", releaseBranch], { stdio: "ignore" });
+      throw new Error(`Release branch ${releaseBranch} already exists on origin; refusing to overwrite it.`);
+    } catch (error) {
+      if (error instanceof Error && "status" in error && (error as { status?: number }).status !== 2) {
+        throw error;
+      }
+    }
 
-    execSync(`git checkout -b ${releaseBranch}`, { stdio: "inherit" });
+    execFileSync("git", ["checkout", "-b", releaseBranch], { stdio: "inherit" });
 
     console.log(`\n💾 Committing version bump and documentation: ${nextVersion}...`);
     // 5. Commit package.json, bun.lock, and documentation changes
     execSync("git add package.json bun.lock README.md CHANGELOG.md", { stdio: "inherit" });
-    execSync(`git commit -m "chore(release): ${nextVersion}"`, { stdio: "inherit" });
+    execFileSync("git", ["commit", "-m", `chore(release): ${nextVersion}`], { stdio: "inherit" });
 
     console.log(`📤 Pushing branch ${releaseBranch} to origin...`);
-    // 6. Push the commit to release branch
-    execSync(`git push -u origin ${releaseBranch} --force`, { stdio: "inherit" });
+    execFileSync("git", ["push", "--set-upstream", "origin", releaseBranch], { stdio: "inherit" });
 
     // Return to original branch
-    execSync(`git checkout ${currentBranch}`, { stdio: "inherit" });
+    execFileSync("git", ["checkout", currentBranch], { stdio: "inherit" });
 
     console.log(`\n✅ Successful! Release branch ${releaseBranch} pushed.`);
     console.log(`👉 Next step: Open a Pull Request from ${releaseBranch} to master.`);
-    console.log(`   The CI will run Dokugen to automatically add the CHANGELOG and README updates to the PR.`);
+    console.log(`   Review the generated README/CHANGELOG diff before merging the release PR.`);
     console.log(`   Merging the PR to master will trigger the npm publish and create the git tag.`);
   } catch (error) {
     console.error("❌ An error occurred during the release setup:", error);
